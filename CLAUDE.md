@@ -4,8 +4,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## TODO
 
-- [ ] Consider using `version-file` in golangci-lint-action to read version from `.tool-versions` instead of hardcoding in workflow
-- [ ] Bump pinned actionlint version in `actionlint.yml` (currently `1.7.10`, check [releases](https://github.com/rhysd/actionlint/releases))
 - [ ] Migrate internal mockery-generated mocks toward hand-rolled fakes (prefer fakes for interfaces defined within this codebase; reserve mockery for external dependencies)
 
 ## Issue Tracker
@@ -17,7 +15,7 @@ Issues live in GitHub Issues at `github.com/asphaltbuffet/elf`. Use the `gh` CLI
 - This project uses **jj** (Jujutsu) for version control, not git. Use `jj file track` instead of `git add`.
 - Nix flakes only see VCS-tracked files. New files must be tracked with `jj file track` before `nix build` can use them.
 - Use `mise exec --` to run mise-managed tools (e.g. `mise exec -- gomod2nix generate`) from non-activated shells.
-- `gomod2nix` is a mise `go:` tool (built from source — it ships no prebuilt binaries, so no aqua/ubi backend). On NixOS the built binary hardcodes a `/nix/store` glibc interpreter that breaks after `nix-collect-garbage` (`cannot execute: required file not found`); fix by reinstalling: `mise install "go:github.com/nix-community/gomod2nix"`. The flake devShell also provides gomod2nix as a GC-safe fallback.
+- `gomod2nix` is a mise `go:` tool (built from source — it ships no prebuilt binaries, so no aqua/ubi backend). On NixOS the built binary hardcodes a `/nix/store` glibc interpreter that breaks after `nix-collect-garbage` (`cannot execute: required file not found`); fix by force-reinstalling the pinned version: `mise install -f "go:github.com/nix-community/gomod2nix@1.7.0"`. The `nix-hash` task resolves the binary via `mise which`, so a devShell gomod2nix on PATH is not used.
 
 ## Build and Development Commands
 
@@ -34,6 +32,8 @@ mise run snapshot    # Build release snapshot with goreleaser
 mise run update-deps # Update direct dependencies to latest (then mod-tidy → nix-hash)
 mise run dev         # Full dev pipeline: generate, mock, lint, test, snapshot
 ```
+
+CI mirrors the sibling repos wherefolk (CI mechanics, tool pinning) and wherehouse (packaging); elf-only jobs (Nix build, Cachix push, inline govulncheck) are commented in the workflows. Tools whose output is committed or diff-checked are pinned exactly in `mise.toml`; golangci-lint's pin must match `version:` in `build.yml`.
 
 Always use `mise run dev` for full verification (generate, mock, lint, test, snapshot), not just `go test`/`go build`.
 
@@ -55,6 +55,7 @@ go test -run TestFunctionName ./path/to/package
 - **pkg/tasks/**: Task types (Solve, Test, Benchmark, Visualize) and result handling
 - **pkg/analyze/**: Benchmark analysis and graph generation
 - **internal/render/**: Event-stream rendering — `Renderer` interface, `Plain` (non-TTY) and `Live` (bubbletea/v2 TUI) renderers, `Run` driver, TTY auto-detect and `--plain` override (see ADR-0010)
+- **internal/buildmeta/**: Build metadata (`Version`, `GitCommit`, `BuildDate`) injected via `-ldflags -X` by goreleaser, the mise `build` task, and `flake.nix`; rendered by fang's `--version`. Not named `version` (revive: clashes with stdlib `go/version`)
 - **internal/utilities/**: Internal string helpers
 
 ### `pkg/exercise/` File Organization
@@ -139,7 +140,7 @@ Each `cmd/` test file is an **internal test** (`package solve`, not `package sol
 
 **pflag gotcha**: `StringVarP(&variable, ...)` sets the variable to the default value immediately. In tests, always set package-level flag variables **after** `GetXxxCmd()`, not before.
 
-Mockery-generated mocks exist in `mocks/` for `Challenge`, `ChallengeTester`, `Benchmarker`, `ConfigurationReader`, `ExerciseConfiguration`, and `Runner`. The `cmd/download` `Downloader`/`Adder` and `cmd/analyze` `Analyzer` mocks were removed when those operations became `App` methods (ADR-0014).
+The only mockery-generated mock is `mocks/runners/mock_Runner.go` (committed; CI's diff check fails if it is stale).
 
 ### Code Generation
 
