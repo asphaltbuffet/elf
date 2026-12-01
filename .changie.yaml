@@ -5,16 +5,16 @@ changelogPath: CHANGELOG.md
 versionExt: md
 versionFormat: '## [{{.VersionNoPrefix}}] - {{.Time.Format "2006-01-02"}}'
 kindFormat: '### {{.Kind}}'
-changeFormat: '- {{.Body}}{{if .Custom.Issue}} ({{.Custom.Issue}}){{end}}'
+changeFormat: '- {{.Body}}{{if .Custom.Issue}} [{{.Custom.Issue}}]{{end}}'
 kinds:
     - label: Added
       auto: minor
     - label: Changed
-      auto: major
+      auto: minor
     - label: Deprecated
       auto: minor
     - label: Removed
-      auto: major
+      auto: minor
     - label: Fixed
       auto: patch
     - label: Security
@@ -32,4 +32,3 @@ custom:
   - key: Issue
     label: 'GitHub Issues (comma separated, e.g. #1, #2)'
     type: string
-

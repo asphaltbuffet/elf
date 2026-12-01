@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Batch changie fragments, merge CHANGELOG"
+#MISE description="Batch changie fragments, merge CHANGELOG, and update README nix pins"
 #USAGE arg "bump" help="Version bump type" {
 #USAGE   choices "major" "minor" "patch"
 #USAGE }
@@ -33,6 +33,16 @@ if ! grep -q "^## \[${bare}\]" CHANGELOG.md; then
 fi
 echo "  ✓ CHANGELOG.md has entry for ${bare}"
 
+# --- Bump README nix pins from the previous release to this one ---
+prev=$(grep "^## \[" CHANGELOG.md | sed -n '2p' | sed 's/^## \[\([^]]*\)\].*/\1/')
+
+if [ -n "$prev" ] && grep -q "github:asphaltbuffet/elf/v${prev}" README.md; then
+  sed -i "s|github:asphaltbuffet/elf/v${prev}|github:asphaltbuffet/elf/v${bare}|g" README.md
+  echo "  ✓ README.md nix pins updated (${prev} → ${bare})"
+elif [ -n "$prev" ]; then
+  echo "  ! README.md has no v${prev} nix pins — update them to v${bare} by hand"
+fi
+
 echo ""
-echo "Done. Commit .changes/, CHANGELOG.md together and open a PR."
+echo "Done. Commit .changes/, CHANGELOG.md, and README.md together and open a PR."
 echo "After merge, run 'mise run release' to tag and publish."

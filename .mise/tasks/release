@@ -38,11 +38,9 @@ fi
 echo "  ✓ CHANGELOG.md has entry for ${bare}"
 
 # --- Assert tag does not already exist ---
-if git tag --list "${version}" | grep -q "^${version}$" || true; then
-  if git tag --list "${version}" | grep -q "^${version}$"; then
-    echo "Error: tag ${version} already exists — was this release already published?"
-    exit 1
-  fi
+if git tag --list "${version}" | grep -q "^${version}$"; then
+  echo "Error: tag ${version} already exists — was this release already published?"
+  exit 1
 fi
 echo "  ✓ Tag ${version} does not exist yet"
 
