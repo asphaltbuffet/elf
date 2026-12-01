@@ -21,6 +21,23 @@ source "${script_dir}/exercise.sh"
 err_file="$(mktemp "${TMPDIR:-/tmp}/elf_bash_err.XXXXXX")"
 trap 'rm -f "$err_file"' EXIT
 
+# Portable fractional-seconds timestamp. Prefers bash 5's $EPOCHREALTIME (no fork;
+# its decimal separator follows the locale, so normalize ',' to '.'). Falls back
+# to `date +%s.%N`, but BSD/macOS date has no %N and prints a literal "N" — strip
+# it so jq's tonumber still parses (whole-second resolution on stock macOS bash 3.2).
+now() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then
+    printf '%s' "${EPOCHREALTIME/,/.}"
+    return
+  fi
+  local t
+  t="$(date +%s.%N)"
+  case "$t" in
+    *N) t="${t%%.*}" ;;
+  esac
+  printf '%s' "$t"
+}
+
 send_result() {
   # args: task_id ok output duration
   jq -cn \
@@ -53,7 +70,7 @@ while IFS= read -r line; do
     continue
   fi
 
-  start="$(date +%s.%N)"
+  start="$(now)"
   # Run the solution in a subshell so a `set -e`/exit in the user function
   # cannot kill the harness; capture stdout, and any error message via stderr.
   if output="$(printf '%s' "$input" | "$fn" 2>"$err_file")"; then
@@ -62,7 +79,7 @@ while IFS= read -r line; do
     ok=false
     output="$(cat "$err_file")"
   fi
-  end="$(date +%s.%N)"
+  end="$(now)"
   duration="$(jq -cn --arg s "$start" --arg e "$end" '($e | tonumber) - ($s | tonumber)')"
 
   send_result "$task_id" "$ok" "$output" "$duration"
