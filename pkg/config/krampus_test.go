@@ -239,13 +239,17 @@ func TestNewConfig_WritesLogToFile(t *testing.T) {
 	// lands in the file, not on the console.
 	stateDir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", stateDir)
+	t.Setenv("HOME", stateDir) // macOS ignores XDG_STATE_HOME; logs go under $HOME/Library/Logs
 
 	cfg, err := NewConfig(WithFs(afero.NewMemMapFs()))
 	require.NoError(t, err)
 
 	cfg.GetLogger().Info("hello-from-test")
 
-	logPath := filepath.Join(stateDir, "elf", "elf.log")
+	baseDir, dirErr := userStateDir()
+	require.NoError(t, dirErr)
+
+	logPath := filepath.Join(baseDir, "elf", "elf.log")
 	data, readErr := os.ReadFile(logPath)
 	require.NoError(t, readErr)
 	assert.Contains(t, string(data), "hello-from-test")
@@ -256,6 +260,7 @@ func TestNewConfig_NoConsoleOutput(t *testing.T) {
 	// produce nothing on stdout or stderr.
 	stateDir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", stateDir)
+	t.Setenv("HOME", stateDir) // macOS ignores XDG_STATE_HOME; logs go under $HOME/Library/Logs
 
 	outR, outW, _ := os.Pipe()
 	errR, errW, _ := os.Pipe()
@@ -286,6 +291,7 @@ func TestNewConfig_LogOpenFailureIsSilent(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "not-a-dir")
 	require.NoError(t, os.WriteFile(blocker, []byte("x"), 0o600))
 	t.Setenv("XDG_STATE_HOME", blocker) // MkdirAll(blocker/elf) fails: parent is a file
+	t.Setenv("HOME", blocker)           // same on macOS: blocker/Library/Logs cannot be created
 
 	cfg, err := NewConfig(WithFs(afero.NewMemMapFs()))
 	require.NoError(t, err)

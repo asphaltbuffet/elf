@@ -37,8 +37,7 @@ func TestGetRunnersCmd_HasListSubcommand(t *testing.T) {
 }
 
 func TestRunInstallCmd_WritesFiles(t *testing.T) {
-	tmpDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", tmpDir) // on Linux, UserConfigDir uses this
+	tmpDir := isolateConfigDir(t)
 
 	// Reset command singleton
 	runners.ResetForTest()
@@ -74,8 +73,7 @@ func TestRunInstallCmd_WritesFiles(t *testing.T) {
 // package-main harness gets a .go extension and its own subdir (otherwise it
 // clashes with the solution package in the same lang dir and go build fails).
 func TestRunInstallCmd_GoBlockIsBuildable(t *testing.T) {
-	tmpDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", tmpDir)
+	isolateConfigDir(t)
 
 	runners.ResetForTest()
 
@@ -98,8 +96,7 @@ func TestRunInstallCmd_GoBlockIsBuildable(t *testing.T) {
 }
 
 func TestRunInstallCmd_SkipsExistingFiles(t *testing.T) {
-	tmpDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", tmpDir)
+	tmpDir := isolateConfigDir(t)
 
 	// Pre-create the runners dir and one file
 	runnersDir := filepath.Join(tmpDir, "elf", "runners")
@@ -126,4 +123,21 @@ func TestRunInstallCmd_SkipsExistingFiles(t *testing.T) {
 
 	// go.tmpl did not pre-exist, so it should have been written
 	assert.FileExists(t, filepath.Join(runnersDir, "go.tmpl"))
+}
+
+// isolateConfigDir points [os.UserConfigDir] at a fresh temp dir on every OS and
+// returns the dir it now resolves to. Linux honors XDG_CONFIG_HOME, but macOS
+// ignores it and uses $HOME/Library/Application Support, so HOME is redirected
+// too — otherwise the test would write into the real user config dir.
+func isolateConfigDir(t *testing.T) string {
+	t.Helper()
+
+	tmpDir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", tmpDir)
+	t.Setenv("HOME", tmpDir)
+
+	configDir, err := os.UserConfigDir()
+	require.NoError(t, err)
+
+	return configDir
 }

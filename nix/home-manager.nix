@@ -234,7 +234,13 @@ in {
   config = lib.mkIf cfg.enable {
     home.packages = [cfg.package];
 
-    xdg.configFile."elf/elf.toml" = lib.mkIf (settingsToml != {}) {
+    # elf resolves its user config dir via Go's os.UserConfigDir, which ignores
+    # XDG on macOS and returns ~/Library/Application Support instead.
+    xdg.configFile."elf/elf.toml" = lib.mkIf (settingsToml != {} && !pkgs.stdenv.hostPlatform.isDarwin) {
+      source = tomlFormat.generate "elf.toml" settingsToml;
+    };
+
+    home.file."Library/Application Support/elf/elf.toml" = lib.mkIf (settingsToml != {} && pkgs.stdenv.hostPlatform.isDarwin) {
       source = tomlFormat.generate "elf.toml" settingsToml;
     };
 

@@ -40,9 +40,16 @@ jobs:
       - name: Run govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
+  # elf-only: macOS runs the same build+test to catch darwin-specific breakage
+  # (os.UserConfigDir ignores XDG there, BSD userland, etc.). Code-generation
+  # freshness checks are platform-independent, so they run on Linux only.
   test:
-    name: Build and Test
-    runs-on: ubuntu-latest
+    name: Build and Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -60,12 +67,14 @@ jobs:
       # mod-tidy depends on mock, so the diff check below catches a stale
       # committed mock.
       - name: Mod tidy
+        if: runner.os == 'Linux'
         run: mise run mod-tidy
 
       # nix-hash's sources/outputs check skips it on a fresh checkout (files are
       # written in index order, so gomod2nix.toml looks newer than go.sum).
       # Force it so the diff check catches a stale gomod2nix.toml.
       - name: Regenerate gomod2nix.toml
+        if: runner.os == 'Linux'
         run: mise run --force nix-hash
 
       - name: Build
@@ -83,14 +92,17 @@ jobs:
         run: mise run cover
 
       - name: Diff check
+        if: runner.os == 'Linux'
         run: mise run diff
 
+      # Per-OS flag so Codecov merges both reports (darwin-only branches such as
+      # the ~/Library/Logs log dir are only covered by the macOS run).
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./bin/coverage.out
-          flags: Linux
+          flags: ${{ runner.os }}
 
   # elf-only (siblings lack it): the only check that gomod2nix.toml and the
   # flake's lib.fileset source filter still produce a working build.
