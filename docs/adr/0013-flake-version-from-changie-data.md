@@ -16,3 +16,9 @@ The version string distinguishes build provenance. Nix's `self` does not portabl
 
 - The `.go` distribution path is the gomod2nix flake (source build), suitable for NUR registration. GoReleaser is intentionally **not** used to generate a Nix expression — that would create a second, divergent (`buildGoModule` + prebuilt-tarball) build definition alongside the flake. NUR registration itself is a follow-up.
 - The `-X` symbol path is `github.com/asphaltbuffet/elf/cmd/version.version`. Reintroducing the `/version` typo silently reverts the binary to reporting `dev` with no build error — guard against it when editing ldflags in `flake.nix` or `.goreleaser.yml`.
+
+## Amendment (2026-11-30): symbol moved to `internal/buildmeta`
+
+Build metadata moved from `cmd/version` to `internal/buildmeta` (`Version`, `GitCommit`, `BuildDate`), matching the sibling repos; the package is not named `version` because revive flags a clash with stdlib `go/version`. The `-X` paths are now `github.com/asphaltbuffet/elf/internal/buildmeta.{Version,GitCommit,BuildDate}` in `flake.nix`, `.goreleaser.yml`, and the mise `build` task — the silent-no-op warning above applies to all three, and CI now asserts the injected commit appears in `elf --version`.
+
+The flake's injected `Version` is now the bare release (`0.6.3`, or `0.6.3-dirty`), with the rev carried in `GitCommit`; fang renders `0.6.3 (abc1234)`. Provenance is unchanged — every flake build still shows its rev — but it is no longer encoded as `+g<rev>` in the version string. The derivation's own `version` attribute (store path name) keeps the `+g<rev>` form.

@@ -18,8 +18,8 @@ import (
 	runnerspkg "github.com/asphaltbuffet/elf/cmd/runners"
 	"github.com/asphaltbuffet/elf/cmd/solve"
 	"github.com/asphaltbuffet/elf/cmd/test"
-	versioncmd "github.com/asphaltbuffet/elf/cmd/version"
 	"github.com/asphaltbuffet/elf/cmd/visualize"
+	"github.com/asphaltbuffet/elf/internal/buildmeta"
 )
 
 var rootCmd *cobra.Command
@@ -29,7 +29,12 @@ var rootCmd *cobra.Command
 func Execute() {
 	// err := GetRootCommand().Execute()
 	// if err != nil {
-	if err := fang.Execute(context.Background(), GetRootCommand(), fang.WithVersion(versioncmd.Version)); err != nil {
+	if err := fang.Execute(
+		context.Background(),
+		GetRootCommand(),
+		fang.WithVersion(buildmeta.Version),
+		fang.WithCommit(buildmeta.Commit()),
+	); err != nil {
 		os.Exit(1)
 	}
 }

@@ -15,8 +15,16 @@ run = "actionlint .github/workflows/*.yml"
 
 [tasks.build]
 description = "go build"
-hide = true
-run = "go build -o dist/ ./..."
+run = '''
+#!/usr/bin/env bash
+VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "v0.0.0-dev")
+COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+PKG="github.com/asphaltbuffet/elf/internal/buildmeta"
+go build \
+  -ldflags "-X ${PKG}.Version=${VERSION} -X ${PKG}.GitCommit=${COMMIT} -X ${PKG}.BuildDate=${DATE}" \
+  -o dist/ ./...
+'''
 
 [tasks.clean]
 description = "remove build artifacts"

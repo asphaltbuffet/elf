@@ -15,7 +15,7 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X {{.ModulePath}}/cmd/version.Version={{.Version}}
+      - -s -w -X {{.ModulePath}}/internal/buildmeta.Version={{.Version}} -X {{.ModulePath}}/internal/buildmeta.GitCommit={{.ShortCommit}} -X {{.ModulePath}}/internal/buildmeta.BuildDate={{.Date}}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 upx:
