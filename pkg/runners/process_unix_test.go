@@ -63,3 +63,33 @@ func TestSignalGroup_AlreadyDead(t *testing.T) {
 func processAlive(pid int) bool {
 	return syscall.Kill(pid, 0) == nil
 }
+
+// TestNormalizeKillErr guards the darwin zombie-group case: kill(-pgid) on a
+// group of only unreaped zombies returns EPERM on macOS (ESRCH on Linux). That
+// race failed the v0.7.0 release CI in Close's SIGKILL path.
+func TestNormalizeKillErr(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		goos string
+		want error
+	}{
+		{"nil", nil, "linux", nil},
+		{"esrch linux", syscall.ESRCH, "linux", os.ErrProcessDone},
+		{"esrch darwin", syscall.ESRCH, "darwin", os.ErrProcessDone},
+		{"eperm darwin zombie group", syscall.EPERM, "darwin", os.ErrProcessDone},
+		{"eperm linux is real", syscall.EPERM, "linux", syscall.EPERM},
+		{"other passes through", syscall.EINVAL, "darwin", syscall.EINVAL},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := normalizeKillErr(tt.err, tt.goos)
+			if tt.want == nil {
+				assert.NoError(t, got)
+				return
+			}
+			assert.ErrorIs(t, got, tt.want)
+		})
+	}
+}
