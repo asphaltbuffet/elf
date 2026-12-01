@@ -49,13 +49,13 @@ If you have [Nix](https://nixos.org/) with flakes enabled:
 
 ```bash
 # Run directly without installing
-nix run github:asphaltbuffet/elf/v0.7.1
+nix run github:asphaltbuffet/elf/v0.7.2
 
 # Run a specific command
-nix run github:asphaltbuffet/elf/v0.7.1 -- solve 2024/01
+nix run github:asphaltbuffet/elf/v0.7.2 -- solve 2024/01
 
 # Install to your profile
-nix profile install github:asphaltbuffet/elf/v0.7.1
+nix profile install github:asphaltbuffet/elf/v0.7.2
 ```
 
 #### Nix Flake
@@ -66,7 +66,7 @@ Add elf to your `flake.nix` inputs and include it in your packages:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    elf.url = "github:asphaltbuffet/elf/v0.7.1";
+    elf.url = "github:asphaltbuffet/elf/v0.7.2";
   };
 
   outputs = { nixpkgs, elf, ... }: {
@@ -90,7 +90,7 @@ For declarative configuration with [home-manager](https://github.com/nix-communi
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     home-manager.url = "github:nix-community/home-manager";
-    elf.url = "github:asphaltbuffet/elf/v0.7.1";
+    elf.url = "github:asphaltbuffet/elf/v0.7.2";
   };
 
   # In your home-manager configuration:
