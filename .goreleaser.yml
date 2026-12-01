@@ -51,8 +51,12 @@ checksum:
 snapshot:
   version_template: "{{ .Version }}-snapshot"
 
+# Release notes come from changie via `--release-notes=.changes/<tag>.md`
+# (release.yml). Do NOT set `disable: true` here: it skips the changelog pipe
+# entirely, which also discards the --release-notes file and leaves the GitHub
+# release body empty.
 changelog:
-  disable: true
+  use: git
 
 release:
   github:
