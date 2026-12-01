@@ -2,7 +2,7 @@
 changie = "latest"
 "aqua:gotestyourself/gotestsum" = "latest"
 "aqua:rhysd/actionlint" = "1.7.12"
-"aqua:vektra/mockery" = "3.7.1"
+"aqua:vektra/mockery" = "3.9.2"
 "go:github.com/nix-community/gomod2nix" = "1.7.0"
 "go:golang.org/x/tools/cmd/stringer" = "0.52.0"
 # Must match golangci-lint-action's version in .github/workflows/build.yml.
