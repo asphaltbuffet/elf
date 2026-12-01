@@ -247,7 +247,7 @@ func (r *descriptorRunner) Close(ctx context.Context) error {
 	// closed exited; nothing more to stop.
 	select {
 	case <-r.exited:
-		<-r.waitErr // drain so the buffered send is consumed
+		<-r.waitErr //nolint:errcheck // drain so the buffered send is consumed; exit status already observed
 		return nil
 	default:
 	}
@@ -273,11 +273,11 @@ func (r *descriptorRunner) Close(ctx context.Context) error {
 	select {
 	case <-ctx.Done():
 		killErr := signalGroup(r.cmd.Process.Pid, syscall.SIGKILL)
-		<-r.waitErr // drain reaper regardless of kill outcome
+		<-r.waitErr //nolint:errcheck // drain reaper regardless of kill outcome; teardown status is expected
 		if killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
 			return fmt.Errorf("failed to kill %s process: %w", r.desc.Name, killErr)
 		}
-	case <-r.waitErr:
+	case <-r.waitErr: //nolint:errcheck // teardown exit status is expected, not a Close failure (see above)
 	}
 
 	return nil

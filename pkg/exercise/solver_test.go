@@ -3,7 +3,6 @@ package exercise
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -17,7 +16,7 @@ import (
 )
 
 func Test_runMainTasks(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	mockRunner := mocks.NewMockRunner(t)
 	mockCall := mockRunner.EXPECT().Run(mock.Anything, mock.Anything).Return(&protocol.Result{
 		TaskID:   "solve.1",
@@ -83,7 +82,7 @@ func TestExercise_Solve_EmitsSolveAndTestEvents(t *testing.T) {
 	require.NoError(t, err)
 	f.Close()
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	mockRunner := mocks.NewMockRunner(t)
 	mockRunner.EXPECT().Prepare(mock.Anything).Return(nil)
@@ -204,7 +203,7 @@ func TestSolve(t *testing.T) {
 	teardownTestCase := setupTestCase(t)
 	defer teardownTestCase(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

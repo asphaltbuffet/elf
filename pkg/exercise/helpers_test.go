@@ -3,7 +3,6 @@ package exercise
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -70,7 +69,7 @@ func setupSubTest(t *testing.T) func(t *testing.T) {
 	testFs = afero.NewCopyOnWriteFs(roBase, afero.NewMemMapFs())
 	require.NoError(t, testFs.MkdirAll("testCache", 0o755))
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	fetcher, err := newPageFetcher("fakeToken", "testCache", testFs, logger)
 	require.NoError(t, err)

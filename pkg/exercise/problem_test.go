@@ -1,7 +1,6 @@
 package exercise
 
 import (
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -84,7 +83,7 @@ func TestProblemAdder_Add(t *testing.T) {
 
 	// info.json exists and reloads as a Problem
 	ex := &Exercise{Path: adder.FilePath()}
-	require.NoError(t, ex.loadInfo(fs, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	require.NoError(t, ex.loadInfo(fs, slog.New(slog.DiscardHandler)))
 	assert.Equal(t, KindProblem, ex.Kind)
 	assert.Equal(t, 42, ex.Number)
 }

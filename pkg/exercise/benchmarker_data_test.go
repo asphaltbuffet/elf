@@ -79,12 +79,12 @@ func Test_calculateMetrics(t *testing.T) {
 		{
 			name: "one result",
 			args: args{
-				results: map[protocol.Part][]float64{ //nolint:exhaustive // not testing visualize
+				results: map[protocol.Part][]float64{
 					protocol.PartOne: {1.0},
 					protocol.PartTwo: {2.0},
 				},
 			},
-			want: map[protocol.Part]*PartData{ //nolint:exhaustive // not testing visualize
+			want: map[protocol.Part]*PartData{
 				protocol.PartOne: {Mean: 1.0, Min: 1.0, Max: 1.0, Data: []float64{1.0}},
 				protocol.PartTwo: {Mean: 2.0, Min: 2.0, Max: 2.0, Data: []float64{2.0}},
 			},
@@ -93,12 +93,12 @@ func Test_calculateMetrics(t *testing.T) {
 		{
 			name: "multiple results",
 			args: args{
-				results: map[protocol.Part][]float64{ //nolint:exhaustive // not testing visualize
+				results: map[protocol.Part][]float64{
 					protocol.PartOne: {1.0, 2.0, 3.0},
 					protocol.PartTwo: {2.0, 3.0, 4.0},
 				},
 			},
-			want: map[protocol.Part]*PartData{ //nolint:exhaustive // not testing visualize
+			want: map[protocol.Part]*PartData{
 				protocol.PartOne: {Mean: 2.0, Min: 1.0, Max: 3.0, Data: []float64{1.0, 2.0, 3.0}},
 				protocol.PartTwo: {Mean: 3.0, Min: 2.0, Max: 4.0, Data: []float64{2.0, 3.0, 4.0}},
 			},

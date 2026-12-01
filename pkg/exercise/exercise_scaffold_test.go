@@ -1,7 +1,6 @@
 package exercise
 
 import (
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -96,7 +95,7 @@ func TestExerciseScaffold_write(t *testing.T) {
 				fs:            testFs,
 				inputFileName: "input.txt",
 				overwrites:    &Overwrites{},
-				logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+				logger:        slog.New(slog.DiscardHandler),
 			}
 
 			_, err := s.write(tt.ex)
@@ -128,7 +127,7 @@ func TestExerciseScaffold_writeInputFile_respectsOverwrite(t *testing.T) {
 		fs:            testFs,
 		inputFileName: "input.txt",
 		overwrites:    &Overwrites{Input: false},
-		logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		logger:        slog.New(slog.DiscardHandler),
 	}
 
 	outcome, err := s.writeInputFile(ex)
@@ -145,7 +144,7 @@ func TestExerciseScaffold_writeInputFile_respectsOverwrite(t *testing.T) {
 // than the AoC template.
 func TestScaffold_ProblemSkipsInputAndUsesEulerStub(t *testing.T) {
 	fs := afero.NewMemMapFs()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	s := &exerciseScaffold{
 		fs:            fs,

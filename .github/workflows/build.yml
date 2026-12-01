@@ -12,41 +12,14 @@ permissions:
   contents: read
 
 jobs:
-  generate:
-    name: Generate
-    runs-on: ubuntu-latest
-    steps:
-      - name: Clone Repository
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: 'go.mod'
-
-      - name: Set up mise
-        uses: jdx/mise-action@v4.2.3
-
-      - name: Generate code and mocks
-        run: |
-          mise run generate
-          mise run mock
-
-      - name: Upload generated files
-        uses: actions/upload-artifact@v7
-        with:
-          name: generated
-          path: |
-            **/*_string.go
-            **/mocks/mock_*.go
-
+  # Inline rather than the shared asphaltbuffet/.github vulncheck.yml: that
+  # workflow has no generate step, and elf does not compile without its
+  # gitignored stringer output (*_string.go).
   govulncheck:
     name: govulncheck
-    needs: generate
     runs-on: ubuntu-latest
     steps:
-      - name: Clone Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       # Use the latest stable Go (not go.mod's pinned version) on purpose:
       # govulncheck reports stdlib vulns based on the toolchain it runs under.
@@ -59,29 +32,19 @@ jobs:
           go-version: 'stable'
 
       - name: Set up mise
-        uses: jdx/mise-action@v4.2.3
+        uses: jdx/mise-action@v5.2.8
 
-      - name: Download generated files
-        uses: actions/download-artifact@v8
-        with:
-          name: generated
-
-      - name: Mod tidy
-        run: mise run mod-tidy
+      - name: Generate code
+        run: mise run generate
 
       - name: Run govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   test:
     name: Build and Test
-    needs: generate
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
     steps:
-      - name: Clone Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -89,18 +52,29 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Set up mise
-        uses: jdx/mise-action@v4.2.3
+        uses: jdx/mise-action@v5.2.8
 
-      - name: Download generated files
-        uses: actions/download-artifact@v8
-        with:
-          name: generated
+      - name: Generate code
+        run: mise run generate
 
+      # mod-tidy depends on mock, so the diff check below catches a stale
+      # committed mock.
       - name: Mod tidy
         run: mise run mod-tidy
 
+      # nix-hash's sources/outputs check skips it on a fresh checkout (files are
+      # written in index order, so gomod2nix.toml looks newer than go.sum).
+      # Force it so the diff check catches a stale gomod2nix.toml.
+      - name: Regenerate gomod2nix.toml
+        run: mise run --force nix-hash
+
       - name: Build
         run: mise run build
+
+      # A wrong -X symbol path is silently ignored by the linker (ADR-0013), so
+      # assert the injected commit actually reaches --version.
+      - name: Verify version injection
+        run: ./dist/elf --version | tee /dev/stderr | grep -F "($(git rev-parse --short=7 HEAD))"
 
       - name: Test
         run: mise run test
@@ -111,25 +85,20 @@ jobs:
       - name: Diff check
         run: mise run diff
 
-      - name: Archive code coverage results
-        uses: actions/upload-artifact@v7
-        with:
-          name: code-coverage-report-ubuntu-latest
-          path: bin
-
-      - name: Upload code coverage results to Codecov
+      - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./bin/coverage.out
           flags: Linux
 
+  # elf-only (siblings lack it): the only check that gomod2nix.toml and the
+  # flake's lib.fileset source filter still produce a working build.
   nix-build:
     name: Nix Build
     runs-on: ubuntu-latest
     steps:
-      - name: Clone Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
@@ -146,16 +115,17 @@ jobs:
       - name: Build flake
         run: nix build .#default --print-build-logs --accept-flake-config
 
+      - name: Verify version injection
+        run: ./result/bin/elf --version | tee /dev/stderr | grep -F "($(git rev-parse --short=7 HEAD))"
+
   lint:
     name: Lint
-    needs: generate
     runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: write
     steps:
-      - name: Clone Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -163,17 +133,16 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Set up mise
-        uses: jdx/mise-action@v4.2.3
+        uses: jdx/mise-action@v5.2.8
 
-      - name: Download generated files
-        uses: actions/download-artifact@v8
-        with:
-          name: generated
+      - name: Generate code
+        run: mise run generate
 
       - name: Mod tidy
         run: mise run mod-tidy
 
+      # Must match golangci-lint in mise.toml.
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.9
+          version: v2.15

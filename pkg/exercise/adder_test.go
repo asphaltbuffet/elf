@@ -2,7 +2,6 @@ package exercise
 
 import (
 	_ "embed"
-	"io"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -99,7 +98,7 @@ func TestAdd(t *testing.T) {
 			testAdder.language = tt.args.lang
 			testAdder.url = tt.args.url
 			testAdder.scaffold.inputFileName = "input.txt"
-			testAdder.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+			testAdder.logger = slog.New(slog.DiscardHandler)
 
 			// execute function under test
 			err := testAdder.Add()
@@ -136,7 +135,7 @@ func TestAdd_existingExercise(t *testing.T) {
 	testAdder.url = "https://adventofcode.com/2017/day/1"
 	testAdder.scaffold.inputFileName = "input.txt"
 	testAdder.scaffold.overwrites = &Overwrites{Input: true}
-	testAdder.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	testAdder.logger = slog.New(slog.DiscardHandler)
 
 	err := testAdder.Add()
 	require.NoError(t, err)

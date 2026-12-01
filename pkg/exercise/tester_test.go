@@ -3,7 +3,6 @@ package exercise
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -74,7 +73,7 @@ func Test_Test(t *testing.T) {
 	teardownTestCase := setupTestCase(t)
 	defer teardownTestCase(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -137,7 +136,7 @@ func TestExercise_Test_EmitsLifecycleEvents(t *testing.T) {
 		Path: "",
 	}
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	var events []tasks.Event
 	cb := func(ev tasks.Event) { events = append(events, ev) }
@@ -167,7 +166,7 @@ func TestExercise_Test_EmitsLifecycleEvents(t *testing.T) {
 }
 
 func Test_runTests(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	mockRunner := mocks.NewMockRunner(t)
 
 	mockRunner.EXPECT().Run(mock.Anything, mock.Anything).Return(&protocol.Result{

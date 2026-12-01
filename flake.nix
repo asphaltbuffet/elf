@@ -58,6 +58,21 @@
           if (self ? shortRev) then "${releaseVersion}+g${self.shortRev}"
           else if (self ? dirtyShortRev) then "${releaseVersion}+g${self.dirtyShortRev}-dirty"
           else "${releaseVersion}-dirty";
+
+        # ldflags metadata. fang renders `--version` as "<Version> (<commit[:7]>)",
+        # so the rev rides in GitCommit and Version is the bare release plus a
+        # dirty marker. BuildDate is the commit timestamp (lastModifiedDate), not
+        # wall-clock time, so the build stays reproducible and Cachix-substitutable.
+        ldVersion = releaseVersion + lib.optionalString (!(self ? shortRev)) "-dirty";
+        gitCommit =
+          if (self ? shortRev) then self.shortRev
+          else if (self ? dirtyShortRev) then lib.removeSuffix "-dirty" self.dirtyShortRev
+          else "unknown";
+        buildDate =
+          if (self ? lastModifiedDate) then
+            let s = start: len: builtins.substring start len self.lastModifiedDate;
+            in "${s 0 4}-${s 4 2}-${s 6 2}T${s 8 2}:${s 10 2}:${s 12 2}Z"
+          else "unknown";
       in {
         packages.default = pkgs.buildGoApplication {
           pname = "elf";
@@ -82,7 +97,9 @@
 
           ldflags = [
             "-s" "-w"
-            "-X github.com/asphaltbuffet/elf/cmd/version.Version=${version}"
+            "-X github.com/asphaltbuffet/elf/internal/buildmeta.Version=${ldVersion}"
+            "-X github.com/asphaltbuffet/elf/internal/buildmeta.GitCommit=${gitCommit}"
+            "-X github.com/asphaltbuffet/elf/internal/buildmeta.BuildDate=${buildDate}"
           ];
 
           postInstall = ''
