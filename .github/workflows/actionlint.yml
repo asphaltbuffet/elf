@@ -14,13 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download actionlint
-        id: get_actionlint
-        run: bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.10
-        shell: bash
+      # actionlint's version is pinned in mise.toml (single source). Install only
+      # it: the go:-backed tools would need setup-go, which this job skips.
+      - name: Set up mise
+        uses: jdx/mise-action@v5.2.8
+        with:
+          install_args: aqua:rhysd/actionlint
 
+      # `mise run` auto-installs every missing config tool before a task runs,
+      # which would undo install_args above; keep it to actionlint only.
       - name: Check workflow files
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
         run: |
           echo "::add-matcher::.github/actionlint-matcher.json"
-          ${{ steps.get_actionlint.outputs.executable }} -color
-        shell: bash
+          mise run actionlint

@@ -26,12 +26,10 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Set up mise
-        uses: jdx/mise-action@v4.2.3
+        uses: jdx/mise-action@v5.2.8
 
-      - name: Generate code and mocks
-        run: |
-          mise run generate
-          mise run mock
+      - name: Generate code
+        run: mise run generate
 
       - uses: github/codeql-action/init@v4.37.4
         with:
