@@ -1,5 +1,0 @@
-kind: Fixed
-body: Bash runner no longer hangs until timeout on macOS, where BSD `date` lacks `%N`; timing now prefers bash 5's `$EPOCHREALTIME`
-time: 2026-11-30T21:30:00.000000-05:00
-custom:
-    Issue: ""
