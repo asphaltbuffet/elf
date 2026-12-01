@@ -1,0 +1,5 @@
+kind: Changed
+body: macOS releases now ship a single universal binary (`elf-<version>-darwin-universal.tgz`) that runs on both Intel and Apple Silicon, replacing the separate `darwin-x86_64` and `darwin-arm64` archives
+time: 2026-11-30T12:00:00.000000-05:00
+custom:
+    Issue: ""
