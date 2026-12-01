@@ -1,5 +1,0 @@
-kind: Fixed
-body: Timed-out tasks on macOS no longer fail with `failed to kill ... operation not permitted`; Darwin's EPERM for an all-zombie process group is treated as already exited
-time: 2026-11-30T22:00:00.000000-05:00
-custom:
-    Issue: ""
