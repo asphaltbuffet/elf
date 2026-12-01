@@ -18,6 +18,12 @@ builds:
       - -s -w -X {{.ModulePath}}/internal/buildmeta.Version={{.Version}} -X {{.ModulePath}}/internal/buildmeta.GitCommit={{.ShortCommit}} -X {{.ModulePath}}/internal/buildmeta.BuildDate={{.Date}}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
+# Merge darwin amd64 + arm64 into a single fat binary; `replace` drops the
+# per-arch darwin artifacts so only one macOS archive is released.
+universal_binaries:
+  - replace: true
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
 upx:
   - goos: [linux]
     enabled: "{{ .IsRelease }}"
@@ -29,7 +35,8 @@ archives:
       {{ .ProjectName }}-
       {{- .Version }}-
       {{- .Os }}-
-      {{- if eq .Arch "amd64" }}x86_64
+      {{- if eq .Arch "all" }}universal
+      {{- else if eq .Arch "amd64" }}x86_64
       {{- else }}{{ .Arch}}{{ end }}
       {{- if .Arm }}_v{{ .Arm }}{{ end }}
     format_overrides:
