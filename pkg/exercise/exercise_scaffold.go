@@ -13,6 +13,13 @@ import (
 	"github.com/spf13/afero"
 )
 
+// Language keys whose literal is repeated in templateFiles' case, Name, and Path.
+const (
+	langBash = "bash"
+	langF77  = "f77"
+	langLua  = "lua"
+)
+
 //go:embed templates/readme.tmpl
 var readmeData []byte
 
@@ -170,9 +177,9 @@ func languageTemplates(lang string, kind Kind) ([]tmplFile, error) {
 			{Name: "py", Path: "py", Data: pyTemplate, FileName: "__init__.py"},
 		}, nil
 
-	case "bash":
+	case langBash:
 		return []tmplFile{
-			{Name: "bash", Path: "bash", Data: bashTemplate, FileName: "exercise.sh"},
+			{Name: langBash, Path: langBash, Data: bashTemplate, FileName: "exercise.sh"},
 		}, nil
 
 	case "rs":
@@ -199,14 +206,14 @@ func languageTemplates(lang string, kind Kind) ([]tmplFile, error) {
 			{Name: "cs-solution", Path: "cs", Data: csSolutionTemplate, FileName: "Solution.cs"},
 		}, nil
 
-	case "f77":
+	case langF77:
 		return []tmplFile{
-			{Name: "f77", Path: "f77", Data: f77Template, FileName: "solution.f"},
+			{Name: langF77, Path: langF77, Data: f77Template, FileName: "solution.f"},
 		}, nil
 
-	case "lua":
+	case langLua:
 		return []tmplFile{
-			{Name: "lua", Path: "lua", Data: luaTemplate, FileName: "exercise.lua"},
+			{Name: langLua, Path: langLua, Data: luaTemplate, FileName: "exercise.lua"},
 		}, nil
 
 	default:

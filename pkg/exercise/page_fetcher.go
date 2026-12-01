@@ -154,9 +154,12 @@ func (f *pageFetcher) downloadInput(year, day int) ([]byte, error) {
 			"day":  strconv.Itoa(day),
 		}).
 		SetCookie(&http.Cookie{
-			Name:   "session",
-			Value:  f.token,
-			Domain: ".adventofcode.com",
+			Name:     "session",
+			Value:    f.token,
+			Domain:   ".adventofcode.com",
+			Secure:   true,
+			HttpOnly: true,
+			SameSite: http.SameSiteStrictMode,
 		}).
 		Get("/{year}/day/{day}/input")
 	if err != nil {

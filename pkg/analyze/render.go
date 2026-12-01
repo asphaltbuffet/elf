@@ -45,10 +45,10 @@ func saveGridPNG(plots [][]*plot.Plot, outfile string, w, h font.Length, dpi int
 	}
 
 	canvases := plot.Align(plots, t, dc)
-	for r := range plots {
-		for c := range plots[r] {
-			if plots[r][c] != nil {
-				plots[r][c].Draw(canvases[r][c])
+	for r := range canvases {
+		for c := range canvases[r] {
+			if p := plots[r][c]; p != nil { //nolint:gosec // G602: plot.Align returns a grid shaped like plots
+				p.Draw(canvases[r][c])
 			}
 		}
 	}

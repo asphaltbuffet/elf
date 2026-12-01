@@ -2,7 +2,6 @@ package analyze
 
 import (
 	"encoding/json"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -24,7 +23,7 @@ func writeBenchmarkJSON(t *testing.T, path string, data []*exercise.BenchmarkDat
 
 // testLogger returns a logger that discards output.
 func testLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 // makeBenchmarkData builds valid BenchmarkData for the given year and days.

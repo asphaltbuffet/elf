@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -120,12 +119,12 @@ func newFileLogger() *slog.Logger {
 
 	base, err := userStateDir()
 	if err != nil {
-		return slog.New(slog.NewTextHandler(io.Discard, opts))
+		return slog.New(slog.DiscardHandler)
 	}
 
 	dir := filepath.Join(base, "elf")
 	if mkErr := os.MkdirAll(dir, 0o750); mkErr != nil {
-		return slog.New(slog.NewTextHandler(io.Discard, opts))
+		return slog.New(slog.DiscardHandler)
 	}
 
 	f, openErr := os.OpenFile( //nolint:gosec // path derived from OS state dir, not user input
@@ -134,7 +133,7 @@ func newFileLogger() *slog.Logger {
 		0o644,
 	)
 	if openErr != nil {
-		return slog.New(slog.NewTextHandler(io.Discard, opts))
+		return slog.New(slog.DiscardHandler)
 	}
 
 	return slog.New(slog.NewTextHandler(f, opts))

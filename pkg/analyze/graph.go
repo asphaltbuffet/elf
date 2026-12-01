@@ -154,10 +154,10 @@ func NewBenchmarkPlots(year int) ([][]*plot.Plot, error) {
 
 	plots := make([][]*plot.Plot, rows)
 
-	for r := range rows {
+	for r := range plots {
 		plots[r] = make([]*plot.Plot, cols)
 
-		for c := range cols {
+		for c := range plots[r] {
 			p := plot.New()
 
 			p.X.Label.Text = "Day"
@@ -167,7 +167,7 @@ func NewBenchmarkPlots(year int) ([][]*plot.Plot, error) {
 			p.Y.Scale = plot.LogScale{}
 			p.Y.Min = 0.000001
 
-			plots[r][c] = p
+			plots[r][c] = p //nolint:gosec // G602: c ranges over plots[r], allocated just above
 		}
 	}
 

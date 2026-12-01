@@ -3,7 +3,6 @@ package exercise
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -77,7 +76,7 @@ func TestBenchmark(t *testing.T) {
 	teardownTestCase := setupTestCase(t)
 	defer teardownTestCase(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -117,7 +116,7 @@ func TestBenchmarkWithMissingInput(t *testing.T) {
 
 	testFs = afero.NewCopyOnWriteFs(roBase, afero.NewMemMapFs())
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	e := &Exercise{
 		ID:       "1111-22",
@@ -180,7 +179,7 @@ func TestNewBenchmarker(t *testing.T) {
 	teardownTestCase := setupTestCase(t)
 	defer teardownTestCase(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -240,7 +239,7 @@ func TestBenchmarker_EmitsBenchmarkEvents(t *testing.T) {
 	teardownSubTest := setupSubTest(t)
 	defer teardownSubTest(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	// Use a fixture that has a Go implementation so at least one benchmark task runs.
 	mockRunner := mocks.NewMockRunner(t)
@@ -298,7 +297,7 @@ func TestBenchmarker_EmptyOutputStillEmitsFinishedAndSample(t *testing.T) {
 	teardownSubTest := setupSubTest(t)
 	defer teardownSubTest(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	mockRunner := mocks.NewMockRunner(t)
 	mockRunner.EXPECT().String().Return("Go").Maybe()
@@ -361,7 +360,7 @@ func TestBenchmarker_SkipsRunnerThatFailsToOpen(t *testing.T) {
 	teardownSubTest := setupSubTest(t)
 	defer teardownSubTest(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	// "go" runs fine; "py" fails to open (e.g. missing interpreter).
 	goRunner := mocks.NewMockRunner(t)
@@ -500,7 +499,7 @@ func TestRunBenchmark(t *testing.T) {
 		},
 	}
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -579,7 +578,7 @@ func TestBenchmark_ProblemHasNoPartTwo(t *testing.T) {
 	teardownSubTest := setupSubTest(t)
 	defer teardownSubTest(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	mockRunner := mocks.NewMockRunner(t)
 	mockRunner.EXPECT().String().Return("MOCK").Maybe()

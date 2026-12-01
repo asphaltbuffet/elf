@@ -2,7 +2,6 @@ package exercise
 
 import (
 	_ "embed"
-	"io"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -270,7 +269,7 @@ func Test_newPageFetcher(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			log := slog.New(slog.NewTextHandler(io.Discard, nil))
+			log := slog.New(slog.DiscardHandler)
 
 			got, err := newPageFetcher(tt.token, tt.cacheDir, afero.NewMemMapFs(), log)
 

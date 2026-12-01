@@ -1,7 +1,6 @@
 package exercise
 
 import (
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -15,7 +14,7 @@ func TestLoad(t *testing.T) {
 	teardownTestCase := setupTestCase(t)
 	defer teardownTestCase(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	t.Run("valid exercise", func(t *testing.T) {
 		teardownSubTest := setupSubTest(t)
@@ -83,7 +82,7 @@ func TestLoad(t *testing.T) {
 }
 
 func TestLoadInfo_PerKind(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	t.Run("valid problem info loads", func(t *testing.T) {
 		fs := afero.NewMemMapFs()
@@ -122,7 +121,7 @@ func TestLoadInfo_PerKind(t *testing.T) {
 }
 
 func TestKindAt(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	t.Run("returns KindProblem for a scaffolded problem dir", func(t *testing.T) {
 		fs := afero.NewMemMapFs()
@@ -154,7 +153,7 @@ func TestYearScopeEligible(t *testing.T) {
 		}
 		require.NoError(t, afero.WriteFile(fs, filepath.Join(dir, "info.json"), []byte(body), 0o600))
 	}
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	t.Run("all puzzles → eligible", func(t *testing.T) {
 		fs := afero.NewMemMapFs()
@@ -185,7 +184,7 @@ func TestYearScopeEligible(t *testing.T) {
 }
 
 func TestLoadInfo_ProblemIgnoresDefaultedInputOverride(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	fs := afero.NewMemMapFs()
 	require.NoError(t, afero.WriteFile(fs, "euler/1/info.json",
 		[]byte(`{"kind":"euler","number":1,"title":"T","data":{"inputFile":""}}`), 0o600))
@@ -201,7 +200,7 @@ func TestLoadInfo_ProblemIgnoresDefaultedInputOverride(t *testing.T) {
 }
 
 func TestLoadInfo_ProblemWithDeclaredInputHonorsOverride(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	fs := afero.NewMemMapFs()
 	require.NoError(t, afero.WriteFile(fs, "euler/2/info.json",
 		[]byte(`{"kind":"euler","number":2,"title":"T","data":{"inputFile":"data.txt"}}`), 0o600))
@@ -240,7 +239,7 @@ func TestReadInput_DeclaredFileNameIsRead(t *testing.T) {
 }
 
 func TestLoadInfo_PuzzleHonorsCustomInputOverride(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	fs := afero.NewMemMapFs()
 	require.NoError(t, afero.WriteFile(
 		fs,

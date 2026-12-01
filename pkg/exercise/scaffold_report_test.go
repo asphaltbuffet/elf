@@ -2,7 +2,6 @@ package exercise
 
 import (
 	"bytes"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -58,7 +57,7 @@ func TestExerciseScaffold_writeInputFile_outcomes(t *testing.T) {
 				fs:            fs,
 				inputFileName: "input.txt",
 				overwrites:    &Overwrites{Input: tt.overwrite},
-				logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+				logger:        slog.New(slog.DiscardHandler),
 			}
 
 			outcome, err := s.writeInputFile(&Exercise{Path: exPath, Data: &Data{InputData: "new"}})
@@ -82,7 +81,7 @@ func TestExerciseScaffold_write_report(t *testing.T) {
 		fs:            fs,
 		inputFileName: "input.txt",
 		overwrites:    &Overwrites{},
-		logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
+		logger:        slog.New(slog.DiscardHandler),
 	}
 
 	report, err := s.write(&Exercise{Path: exPath, Language: "go", Data: &Data{InputData: "x"}})
