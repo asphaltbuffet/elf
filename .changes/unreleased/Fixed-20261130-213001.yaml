@@ -1,5 +1,0 @@
-kind: Fixed
-body: home-manager module writes `elf.toml` to `~/Library/Application Support/elf` on macOS, where elf reads its config (it was ignored under `~/.config`)
-time: 2026-11-30T21:30:01.000000-05:00
-custom:
-    Issue: ""
