@@ -120,7 +120,7 @@ jobs:
 
       # Pull from the cache to speed the build; no push on PRs (no authToken).
       - name: Set up Cachix
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@v18
         with:
           name: asphaltbuffet
 
