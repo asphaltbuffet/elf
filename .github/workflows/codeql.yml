@@ -31,10 +31,10 @@ jobs:
       - name: Generate code
         run: mise run generate
 
-      - uses: github/codeql-action/init@v4.37.4
+      - uses: github/codeql-action/init@v4.39.5
         with:
           languages: go
-      - uses: github/codeql-action/autobuild@v4.37.4
-      - uses: github/codeql-action/analyze@v4.37.4
+      - uses: github/codeql-action/autobuild@v4.39.5
+      - uses: github/codeql-action/analyze@v4.39.5
         with:
           category: "/language:go"
