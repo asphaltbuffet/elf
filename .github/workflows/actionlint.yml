@@ -17,7 +17,7 @@ jobs:
       # actionlint's version is pinned in mise.toml (single source). Install only
       # it: the go:-backed tools would need setup-go, which this job skips.
       - name: Set up mise
-        uses: jdx/mise-action@v5.2.8
+        uses: jdx/mise-action@v5.5.0
         with:
           install_args: aqua:rhysd/actionlint
 

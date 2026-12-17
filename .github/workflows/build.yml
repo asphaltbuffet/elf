@@ -32,7 +32,7 @@ jobs:
           go-version: 'stable'
 
       - name: Set up mise
-        uses: jdx/mise-action@v5.2.8
+        uses: jdx/mise-action@v5.5.0
 
       - name: Generate code
         run: mise run generate
@@ -59,7 +59,7 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Set up mise
-        uses: jdx/mise-action@v5.2.8
+        uses: jdx/mise-action@v5.5.0
 
       - name: Generate code
         run: mise run generate
@@ -145,7 +145,7 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Set up mise
-        uses: jdx/mise-action@v5.2.8
+        uses: jdx/mise-action@v5.5.0
 
       - name: Generate code
         run: mise run generate
