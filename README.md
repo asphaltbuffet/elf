@@ -12,228 +12,86 @@
 
 </div>
 
-`elf` is a helper app for Advent of Code that reduces the overhead needed to download, test, solve, and benchmark puzzles.
+## 📚 Documentation
 
-Currently supporting:
+| | |
+|---|---|
+| [⚙️ Architecture](docs/architecture.md) | System design, components and flow |
+| [📁 Structure](docs/structure.md) | Project organization and responsibilities |
+| [🚀 Installation](docs/installation.md) | Requirements and steps to run the project |
+| [🧠 Technical decisions](docs/decisions.md) | Trade-offs and design justifications (ADRs in [docs/adr](docs/adr)) |
+| [📖 Usage guide](docs/usage.md) | Workflows, configuration, runners, encryption |
+| [🔌 CLI reference](docs/api.md) | Commands, flags, runner wire protocol |
+| [🧪 Testing](docs/testing.md) | How to run tests and coverage strategy |
 
-- [Advent of Code](https://adventofcode.com/)
+Domain vocabulary: [CONTEXT.md](CONTEXT.md).
 
+---
 
-## Features
+## Description
 
-- `download` challenge information with local caching
-- `solve` challenge with multiple language implementations
-- `test` solution with implementation-agnostic test cases
-- `visualize` solution output written to disk
-- `benchmark` timing across all language implementations
-- `analyze` benchmark results as a graph (box plot per exercise, line graph per year)
+`elf` manages programming-challenge exercises: it scaffolds them, runs your solutions in several languages, benchmarks the implementations against each other, and graphs the results. It supports [Advent of Code](https://adventofcode.com/) puzzles and [Project Euler](https://projecteuler.net/) problems.
 
-## Requirements
+It removes the per-day busywork of fetching input, wiring a test harness, and timing solutions when you solve the same puzzle in Go, Python, Rust, C#, Bash, Lua or Fortran 77. Languages are plugged in with `[[runner]]` descriptors in `elf.toml`, so adding one needs no rebuild.
 
-- Language toolchains must be installed separately
-- Advent of Code session token (see Configuration)
-
-## Install
-
-### From GitHub Releases
-
-Download the latest release from [GitHub Releases](https://github.com/asphaltbuffet/elf/releases) and unpack the binary into your preferred location. Release packages include:
-
-- Pre-built binaries for Linux, MacOS, and Windows
-- Shell completions for bash, fish, and zsh
-- Man pages
-
-### Using Nix
-
-If you have [Nix](https://nixos.org/) with flakes enabled:
+## Quick start
 
 ```bash
-# Run directly without installing
-nix run github:asphaltbuffet/elf/v0.7.2
-
-# Run a specific command
-nix run github:asphaltbuffet/elf/v0.7.2 -- solve 2024/01
-
-# Install to your profile
-nix profile install github:asphaltbuffet/elf/v0.7.2
+elf config update-token                  # AoC session cookie
+elf runners install                      # write wrapper templates, print [[runner]] blocks for elf.toml
+elf add aoc 2024 1 --lang go             # scaffold exercises/2024/01-<title>/
+elf solve exercises/2024/01-<title> --lang go
+elf benchmark exercises/2024/01-<title> -n 20
+elf analyze exercises/2024/01-<title>    # run-times.png
 ```
 
-#### Nix Flake
+Other commands: `test`, `visualize`, `add euler <n>`, `encrypt`/`decrypt`, `config`, `runners`. Add `--plain` or `--json` for non-interactive output.
 
-Add elf to your `flake.nix` inputs and include it in your packages:
+## Technologies used
 
-```nix
-{
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    elf.url = "github:asphaltbuffet/elf/v0.7.2";
-  };
+- **Language:** Go 1.27
+- **CLI/TUI:** Cobra, fang, bubbletea v2, lipgloss v2, bubbles v2
+- **Config:** Viper (TOML, `ELF_*` env vars), afero filesystem
+- **Data/graphs:** gonum/plot, montanaflynn/stats
+- **Crypto:** filippo.io/age with SSH recipients
+- **Tooling:** mise, golangci-lint, mockery, stringer, goreleaser, changie
+- **Packaging:** Nix flake (gomod2nix) with a home-manager module, Cachix cache
 
-  outputs = { nixpkgs, elf, ... }: {
-    # Use the overlay to make elf available as pkgs.elf
-    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
-      modules = [{
-        nixpkgs.overlays = [ elf.overlays.default ];
-        environment.systemPackages = [ pkgs.elf ];
-      }];
-    };
-  };
-}
+## Quick installation
+
+1. Download a binary from [Releases](https://github.com/asphaltbuffet/elf/releases), or `nix run github:asphaltbuffet/elf/v0.7.2`.
+2. Install the toolchains for the languages you want to run.
+3. `elf config init --global && elf config update-token && elf runners install`
+
+Details, Nix flake and home-manager options: [docs/installation.md](docs/installation.md).
+
+## Architecture (summary)
+
+Thin Cobra commands in `cmd/` build an `App` (`pkg/app`) and call one domain method on it. Domain packages emit a stream of lifecycle events that `internal/render` shows as a live TUI, plain text or JSON. Solutions run out of process behind a Runner interface that speaks line-delimited JSON, configured entirely by descriptors. See [docs/architecture.md](docs/architecture.md).
+
+## Project structure
+
+```
+cmd/             Cobra commands (one package each)
+pkg/app/         App: infrastructure + all domain operations
+pkg/exercise/    Exercises, adding/scaffolding, solve/test/benchmark
+pkg/runners/     Runner lifecycle, descriptors; pkg/protocol = wire types
+pkg/analyze/     Benchmark graphs
+pkg/secret/      age encryption of solutions
+pkg/config/      Viper configuration
+internal/render/ Live / Plain / JSON renderers
+nix/             home-manager module
+docs/adr/        Architecture decision records
 ```
 
-#### Home-Manager Module
-
-For declarative configuration with [home-manager](https://github.com/nix-community/home-manager), elf provides a module that manages the package, config file, and environment variables together:
-
-```nix
-{
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    home-manager.url = "github:nix-community/home-manager";
-    elf.url = "github:asphaltbuffet/elf/v0.7.2";
-  };
-
-  # In your home-manager configuration:
-  outputs = { nixpkgs, home-manager, elf, ... }: {
-    homeConfigurations."user" = home-manager.lib.homeManagerConfiguration {
-      # ...
-      modules = [
-        {
-          nixpkgs.overlays = [ elf.overlays.default ];
-        }
-        elf.homeManagerModules.default
-        {
-          programs.elf = {
-            enable = true;
-
-            settings = {
-              language = "go";
-              advent.dir = "exercises";
-            };
-
-            # Recommended: set token via env var (not written to Nix store)
-            ELF_ADVENT_TOKEN = "your-session-token";
-          };
-        }
-      ];
-    };
-  };
-}
-```
-
-Available `programs.elf` options:
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `enable` | bool | `false` | Whether to install elf and generate config |
-| `package` | package | `pkgs.elf` | The elf package to install |
-| `settings.language` | string | `"go"` | Default implementation language |
-| `settings.input-file` | string | `"input.txt"` | Default input file name |
-| `settings.task-timeout` | string | `null` | Per-task timeout in Go duration syntax (e.g. `"30s"`); null = elf default (2m) |
-| `settings.config-dir` | string | `null` | Config directory (null = XDG default) |
-| `settings.cache-dir` | string | `null` | Cache directory (null = XDG default) |
-| `settings.advent.token` | string | `""` | AoC session token (written to TOML; prefer `ELF_ADVENT_TOKEN`) |
-| `settings.advent.dir` | string | `"exercises"` | Advent of Code exercise directory |
-| `settings.runners` | list | `[]` | Runner plugin descriptors (each becomes a `[[runner]]` block in `elf.toml`) |
-| `ELF_ADVENT_TOKEN` | string | `null` | Set `ELF_ADVENT_TOKEN` env var |
-| `ELF_LANGUAGE` | string | `null` | Set `ELF_LANGUAGE` env var |
-
-> **Note:** The AoC session token set via `settings.advent.token` is written to a TOML file in the Nix store, which is world-readable. For secret management, prefer using the `ELF_ADVENT_TOKEN` environment variable option, or populate it via [sops-nix](https://github.com/Mic92/sops-nix) or [agenix](https://github.com/ryantm/agenix).
-
-## Configuration
-
-Configuration can be set via config file or environment variables (with `ELF_` prefix).
-
-### Config File
-
-```bash
-elf config init           # Create elf.toml in current directory
-elf config init --global  # Create in user config directory
-elf config check          # Display and validate current configuration
-elf config check -c /path/to/elf.toml  # Check a specific config file
-elf config update-token   # Update Advent of Code session token interactively
-elf config update-token -t "your-token"  # Update token directly
-```
-
-Files may also be managed directly. Create `elf.toml` in your working directory or the user config directory:
-
-- Windows: `%AppData%\elf\elf.toml`
-- Linux: `$XDG_CONFIG_HOME/elf/elf.toml` or `~/.config/elf/elf.toml`
-- MacOS: `~/Library/Application Support/elf/elf.toml`
-
-### Environment Variables
-
-Environment variables override config file settings:
-
-- `ELF_ADVENT_TOKEN` — Session token for Advent of Code (required to download inputs)
-- `ELF_LANGUAGE` — Default language for solutions (e.g., `go`, `py`)
-
-## Site-specific Details
-
-### Advent of Code
-
-Requires a session token to download puzzle inputs. Get your token from the `session` cookie after logging in at [adventofcode.com](https://adventofcode.com) (browser dev tools → Application → Cookies).
-
-Set the token via:
-- `config` subcommand: `elf config update-token`
-- Config file: `advent.token = "your-session-token"`
-- Environment: `export ELF_ADVENT_TOKEN="your-session-token"`
-
-#### Exercise Directory Structure (Example)
-
-```text
-exercises/<year>/<day>-<title>/
-├── info.json        # Puzzle metadata (year, day, title, URL)
-├── input.txt        # Your puzzle input
-├── README.md        # Problem description
-├── <lang>/          # <lang> implementation files
-│   ├── <file1>
-│   ├── <...>
-│   └── <file_n>
-└── benchmark.json   # Benchmark results (generated)
-```
-
-## Caching
-
-Elf caches downloaded data to reduce load on source sites. Cache locations vary by OS:
-
-- Windows: `%LocalAppData%\elf`
-- Linux: `$XDG_CACHE_HOME/elf` or `~/.cache/elf`
-- MacOS: `~/Library/Caches/elf`
+Full tree: [docs/structure.md](docs/structure.md).
 
 ## Development
 
-This project uses [mise](https://mise.jdx.dev) for tool management and task running.
-
-### Quick Start
-
 ```bash
-# Enter the development shell (if using Nix)
-nix develop
-
-# Or install mise and let it manage tools
-mise trust
-mise install
+mise trust && mise install
+mise run dev       # generate, mock, lint, test, snapshot
+mise run test      # tests with coverage
 ```
 
-### Common Tasks
-
-```bash
-mise run dev         # Full dev pipeline: generate, mock, lint, test, snapshot
-mise run test        # Run tests with coverage
-mise run lint        # Lint (read-only)
-mise run snapshot    # Build release snapshot for your OS (output in ./dist/)
-
-mise tasks           # List all available tasks
-```
-
-### Nix Flake Maintenance
-
-When Go dependencies change (e.g., after `go get` or modifying `go.mod`), the Nix flake's `vendorHash` must be updated:
-
-```bash
-mise run nix-hash    # Automatically update vendorHash in flake.nix
-nix build            # Verify the build succeeds
-```
-
-The `nix-hash` task attempts a build, captures the expected hash from the error output, and updates `flake.nix` automatically.
+When `go.mod` changes, `mise run mod-tidy` also regenerates `gomod2nix.toml`.
