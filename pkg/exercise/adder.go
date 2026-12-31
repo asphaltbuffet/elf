@@ -278,12 +278,74 @@ func (d *Adder) getExercisePath(year, day int) (string, bool) {
 	return exPath, exPath != ""
 }
 
+// AoCDays returns the number of puzzles in an Advent of Code calendar.
+func AoCDays(year int) int {
+	const (
+		firstShortYear = 2025
+		originalDays   = 25
+		shortDays      = 12
+	)
+
+	if year < firstShortYear {
+		return originalDays
+	}
+
+	return shortDays
+}
+
+func validateAoCDate(year, day int) error {
+	const firstYear = 2015
+
+	if year < firstYear {
+		return fmt.Errorf("year %d is before Advent of Code started (%d)", year, firstYear)
+	}
+
+	if last := AoCDays(year); day < 1 || day > last {
+		return fmt.Errorf("day %d is out of range for %d (1–%d)", day, year, last)
+	}
+
+	return nil
+}
+
+// ResolveAoCTarget validates a puzzle URL or builds one from a year and day.
+func ResolveAoCTarget(args []string) (string, error) {
+	const yearAndDay = 2
+
+	if len(args) == 1 {
+		if _, _, err := ParseURL(args[0]); err != nil {
+			return "", err
+		}
+
+		return args[0], nil
+	}
+
+	if len(args) != yearAndDay {
+		return "", fmt.Errorf("expected a URL or <year> <day>, got %d arguments", len(args))
+	}
+
+	year, err := strconv.Atoi(args[0])
+	if err != nil {
+		return "", fmt.Errorf("year %q is not a number", args[0])
+	}
+
+	day, err := strconv.Atoi(args[1])
+	if err != nil {
+		return "", fmt.Errorf("day %q is not a number", args[1])
+	}
+
+	if err = validateAoCDate(year, day); err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("https://adventofcode.com/%d/day/%d", year, day), nil
+}
+
 // ParseURL extracts the year and day from an Advent of Code puzzle URL.
 func ParseURL(url string) (int, int, error) {
 	var year, day int
 
 	// regex here is validating year/day are integers, if this changes, add validation below
-	re := regexp.MustCompile(`^https?://(www\.)?adventofcode\.com/(?P<year>\d{4})/day/(?P<day>\d{1,2})`)
+	re := regexp.MustCompile(`^https?://(www\.)?adventofcode\.com/(?P<year>\d{4})/day/(?P<day>\d{1,2})([/?#]|$)`)
 
 	matches := findNamedMatches(re, url)
 	if len(matches) != 2 { //nolint:mnd // we expect 2 matches
@@ -293,6 +355,10 @@ func ParseURL(url string) (int, int, error) {
 	// ignore errors; we already validated type via regex
 	year, _ = strconv.Atoi(matches["year"])
 	day, _ = strconv.Atoi(matches["day"])
+
+	if err := validateAoCDate(year, day); err != nil {
+		return 0, 0, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+	}
 
 	return year, day, nil
 }

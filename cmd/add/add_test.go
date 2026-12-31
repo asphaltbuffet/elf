@@ -2,10 +2,13 @@ package add
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/asphaltbuffet/elf/pkg/config"
 )
 
 func TestGetAddCmd_HasSubcommands(t *testing.T) {
@@ -53,4 +56,20 @@ func Test_printTitleWarning(t *testing.T) {
 
 		assert.Empty(t, buf.String())
 	})
+}
+
+func TestAoCValidatesBeforeConfig(t *testing.T) {
+	orig, lang, force := makeConfig, language, forceInput
+	t.Cleanup(func() { makeConfig, language, forceInput = orig, lang, force })
+
+	configErr := errors.New("reached config")
+	makeConfig = func(string) (config.Config, error) { return config.Config{}, configErr }
+
+	cmd := aocCmd()
+	for _, args := range [][]string{{"2025", "13"}, {"https://adventofcode.com/2025/day/13"}} {
+		require.ErrorContains(t, runAoCCmd(cmd, args), "out of range for 2025 (1–12)")
+	}
+	for _, args := range [][]string{{"2024", "25"}, {"https://adventofcode.com/2025/day/12"}} {
+		require.ErrorIs(t, runAoCCmd(cmd, args), configErr)
+	}
 }

@@ -2,9 +2,11 @@ package exercise
 
 import (
 	_ "embed"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/jarcoal/httpmock"
@@ -270,6 +272,88 @@ func TestParseURL(t *testing.T) {
 			assert.Equal(t, tt.year, gotYear)
 			assert.Equal(t, tt.day, gotDay)
 		})
+	}
+}
+
+func TestAoCCalendar(t *testing.T) {
+	for _, tt := range []struct {
+		year, day int
+		wantErr   string
+	}{
+		{2015, 25, ""},
+		{2024, 25, ""},
+		{2025, 12, ""},
+		{2026, 1, ""},
+		{2014, 1, "before Advent of Code"},
+		{2024, 26, "day 26 is out of range for 2024 (1–25)"},
+		{2025, 13, "day 13 is out of range for 2025 (1–12)"},
+		{2026, 13, "day 13 is out of range for 2026 (1–12)"},
+		{2025, 0, "day 0 is out of range for 2025 (1–12)"},
+	} {
+		t.Run(fmt.Sprintf("%d/day/%d", tt.year, tt.day), func(t *testing.T) {
+			url := fmt.Sprintf("https://adventofcode.com/%d/day/%d", tt.year, tt.day)
+			for _, args := range [][]string{{url}, {strconv.Itoa(tt.year), strconv.Itoa(tt.day)}} {
+				got, err := ResolveAoCTarget(args)
+				if tt.wantErr != "" {
+					require.ErrorContains(t, err, tt.wantErr)
+					assert.Empty(t, got)
+				} else {
+					require.NoError(t, err)
+					assert.Equal(t, url, got)
+				}
+			}
+
+			year, day, err := ParseURL(url)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				require.ErrorIs(t, err, ErrInvalidURL)
+				assert.Zero(t, year)
+				assert.Zero(t, day)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.year, year)
+			assert.Equal(t, tt.day, day)
+		})
+	}
+}
+
+func TestResolveAoCTarget_InvalidInputs(t *testing.T) {
+	cases := []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{"empty", nil, "expected a URL"},
+		{"too many", []string{"2015", "1", "2"}, "expected a URL"},
+		{"non-numeric year", []string{"twenty", "1"}, "year"},
+		{"non-numeric day", []string{"2015", "xmas"}, "day"},
+		{"day too high", []string{"2015", "26"}, "out of range"},
+		{"day zero", []string{"2015", "0"}, "out of range"},
+		{"year too early", []string{"2014", "1"}, "before Advent of Code"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ResolveAoCTarget(tc.args)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.wantErr)
+			assert.Empty(t, got, "no URL should be returned on error")
+		})
+	}
+}
+
+func TestParseURL_DayBoundary(t *testing.T) {
+	for _, suffix := range []string{"0", "x"} {
+		_, _, err := ParseURL("https://adventofcode.com/2025/day/12" + suffix)
+		require.ErrorIs(t, err, ErrInvalidURL)
+	}
+
+	for _, suffix := range []string{"/", "/input", "#part2", "?q=1"} {
+		_, day, err := ParseURL("https://adventofcode.com/2025/day/12" + suffix)
+		require.NoError(t, err)
+		assert.Equal(t, 12, day)
 	}
 }
 
